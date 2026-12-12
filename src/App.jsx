@@ -27,16 +27,27 @@ const initialTasks = [
 ]
 
 function App() {
-  // Task data
   const [tasks, setTasks] = useState(initialTasks)
 
-  // Form visibility
+  // Task form
   const [showForm, setShowForm] = useState(false)
-
-  // Form fields
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState('MEDIUM')
+
+  // Search and filters
+  const [searchTerm, setSearchTerm] = useState('')
+  const [priorityFilter, setPriorityFilter] = useState('ALL')
+  const [statusFilter, setStatusFilter] = useState('ALL')
+
+  // Authentication screen
+  const [authMode, setAuthMode] = useState('login')
+  const [showAuth, setShowAuth] = useState(false)
+  const [authName, setAuthName] = useState('')
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [authMessage, setAuthMessage] = useState('')
 
   // Dashboard statistics
   const totalTasks = tasks.length
@@ -46,6 +57,23 @@ function App() {
   const completedTasks = tasks.filter(
     (task) => task.status === 'Completed'
   ).length
+
+  // Apply search and filters together
+  const filteredTasks = tasks.filter((task) => {
+    const search = searchTerm.toLowerCase().trim()
+
+    const matchesSearch =
+      task.title.toLowerCase().includes(search) ||
+      task.description.toLowerCase().includes(search)
+
+    const matchesPriority =
+      priorityFilter === 'ALL' || task.priority === priorityFilter
+
+    const matchesStatus =
+      statusFilter === 'ALL' || task.status === statusFilter
+
+    return matchesSearch && matchesPriority && matchesStatus
+  })
 
   // Create task
   function handleSubmit(event) {
@@ -61,7 +89,6 @@ function App() {
 
     setTasks((currentTasks) => [...currentTasks, newTask])
 
-    // Reset form
     setTitle('')
     setDescription('')
     setPriority('MEDIUM')
@@ -72,6 +99,144 @@ function App() {
   function handleDelete(taskId) {
     setTasks((currentTasks) =>
       currentTasks.filter((task) => task.id !== taskId)
+    )
+  }
+
+  // Login and registration form
+  function handleAuthSubmit(event) {
+    event.preventDefault()
+    setAuthMessage('')
+
+    if (authMode === 'register' && authPassword !== confirmPassword) {
+      setAuthMessage('Passwords do not match.')
+      return
+    }
+
+    // UI demonstration only. No backend request is made.
+    setAuthMessage(
+      authMode === 'login'
+        ? 'Login form validated. Backend connection is coming on Day 4.'
+        : 'Registration form validated. Backend connection is coming on Day 4.'
+    )
+  }
+
+  function openAuth(mode) {
+    setAuthMode(mode)
+    setShowAuth(true)
+    setAuthMessage('')
+  }
+
+  function returnToDashboard() {
+    setShowAuth(false)
+    setAuthMessage('')
+  }
+
+  // Authentication screen
+  if (showAuth) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h1 className="auth-brand">
+            TaskFlow<span>Pro</span>
+          </h1>
+
+          <h2>
+            {authMode === 'login' ? 'Welcome back!' : 'Create your account'}
+          </h2>
+
+          <p className="auth-subtitle">
+            {authMode === 'login'
+              ? 'Sign in to continue to your workspace.'
+              : 'Get started with your TaskFlow workspace.'}
+          </p>
+
+          <form className="auth-form" onSubmit={handleAuthSubmit}>
+            {authMode === 'register' && (
+              <>
+                <label htmlFor="auth-name">Full Name</label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={authName}
+                  onChange={(event) => setAuthName(event.target.value)}
+                  required
+                />
+              </>
+            )}
+
+            <label htmlFor="auth-email">Email Address</label>
+            <input
+              id="auth-email"
+              type="email"
+              placeholder="Enter your email"
+              value={authEmail}
+              onChange={(event) => setAuthEmail(event.target.value)}
+              required
+            />
+
+            <label htmlFor="auth-password">Password</label>
+            <input
+              id="auth-password"
+              type="password"
+              placeholder="Enter your password"
+              value={authPassword}
+              onChange={(event) => setAuthPassword(event.target.value)}
+              required
+              minLength={6}
+            />
+
+            {authMode === 'register' && (
+              <>
+                <label htmlFor="confirm-password">Confirm Password</label>
+                <input
+                  id="confirm-password"
+                  type="password"
+                  placeholder="Confirm your password"
+                  value={confirmPassword}
+                  onChange={(event) =>
+                    setConfirmPassword(event.target.value)
+                  }
+                  required
+                  minLength={6}
+                />
+              </>
+            )}
+
+            <button className="auth-submit-button" type="submit">
+              {authMode === 'login' ? 'Sign In' : 'Create Account'}
+            </button>
+          </form>
+
+          {authMessage && (
+            <p className="auth-message" role="status">
+              {authMessage}
+            </p>
+          )}
+
+          <p className="auth-switch">
+            {authMode === 'login'
+              ? "Don't have an account?"
+              : 'Already have an account?'}
+            <button
+              type="button"
+              onClick={() =>
+                openAuth(authMode === 'login' ? 'register' : 'login')
+              }
+            >
+              {authMode === 'login' ? 'Register' : 'Login'}
+            </button>
+          </p>
+
+          <button
+            className="back-dashboard-button"
+            type="button"
+            onClick={returnToDashboard}
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
     )
   }
 
@@ -92,6 +257,15 @@ function App() {
             ☷ My Tasks
           </a>
         </nav>
+
+        <div className="sidebar-auth">
+          <button type="button" onClick={() => openAuth('login')}>
+            Login
+          </button>
+          <button type="button" onClick={() => openAuth('register')}>
+            Register
+          </button>
+        </div>
 
         <div className="sidebar-bottom">
           <div className="avatar">U</div>
@@ -118,7 +292,6 @@ function App() {
           </div>
         </section>
 
-        {/* Dashboard statistics */}
         <section className="stats-grid">
           <div className="stat-card">
             <p>Total Tasks</p>
@@ -139,7 +312,6 @@ function App() {
           </div>
         </section>
 
-        {/* Task management */}
         <section className="tasks-section" id="tasks">
           <div className="section-heading">
             <div>
@@ -156,7 +328,6 @@ function App() {
             </button>
           </div>
 
-          {/* Add task form */}
           {showForm && (
             <form className="task-form" onSubmit={handleSubmit}>
               <h3>Create New Task</h3>
@@ -176,9 +347,7 @@ function App() {
                 id="task-description"
                 placeholder="Enter task description"
                 value={description}
-                onChange={(event) =>
-                  setDescription(event.target.value)
-                }
+                onChange={(event) => setDescription(event.target.value)}
                 required
               />
 
@@ -199,19 +368,52 @@ function App() {
             </form>
           )}
 
-          <div className="section-heading task-list-heading">
-            <h2>All Tasks</h2>
-            <span className="task-count">{totalTasks} tasks</span>
+          <div className="task-filters">
+            <input
+              className="task-search"
+              type="search"
+              placeholder="Search by title or description..."
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              aria-label="Search tasks"
+            />
+
+            <select
+              value={priorityFilter}
+              onChange={(event) => setPriorityFilter(event.target.value)}
+              aria-label="Filter by priority"
+            >
+              <option value="ALL">All Priorities</option>
+              <option value="HIGH">High Priority</option>
+              <option value="MEDIUM">Medium Priority</option>
+              <option value="LOW">Low Priority</option>
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              aria-label="Filter by status"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
           </div>
 
-          {/* Task list */}
+          <div className="section-heading task-list-heading">
+            <h2>All Tasks</h2>
+            <span className="task-count">
+              {filteredTasks.length} of {totalTasks} tasks
+            </span>
+          </div>
+
           <div className="task-list">
-            {tasks.length === 0 ? (
+            {filteredTasks.length === 0 ? (
               <p className="empty-message">
-                No tasks yet. Create your first task!
+                No matching tasks found. Try changing your search or filters.
               </p>
             ) : (
-              tasks.map((task) => (
+              filteredTasks.map((task) => (
                 <article className="task-card" key={task.id}>
                   <div className="task-info">
                     <h3>{task.title}</h3>
