@@ -1,5 +1,5 @@
-
 import { useState } from 'react'
+import { loginUser, registerUser } from './services/authService'
 import './App.css'
 
 const initialTasks = [
@@ -48,6 +48,10 @@ function App() {
   const [authPassword, setAuthPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [authMessage, setAuthMessage] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(() =>
+    Boolean(localStorage.getItem('token'))
+  )
 
   // Dashboard statistics
   const totalTasks = tasks.length
@@ -103,7 +107,7 @@ function App() {
   }
 
   // Login and registration form
-  function handleAuthSubmit(event) {
+  async function handleAuthSubmit(event) {
     event.preventDefault()
     setAuthMessage('')
 
@@ -112,12 +116,51 @@ function App() {
       return
     }
 
-    // UI demonstration only. No backend request is made.
-    setAuthMessage(
-      authMode === 'login'
-        ? 'Login form validated. Backend connection is coming on Day 4.'
-        : 'Registration form validated. Backend connection is coming on Day 4.'
-    )
+    setAuthLoading(true)
+
+    try {
+      if (authMode === 'register') {
+        await registerUser({
+          name: authName.trim(),
+          email: authEmail.trim(),
+          password: authPassword,
+        })
+
+        setAuthMode('login')
+        setAuthPassword('')
+        setConfirmPassword('')
+        setAuthMessage('Account created successfully. Please sign in.')
+        return
+      }
+
+      const data = await loginUser({
+        email: authEmail.trim(),
+        password: authPassword,
+      })
+
+      if (!data?.token) {
+        throw new Error('Login succeeded but no token was returned.')
+      }
+
+      localStorage.setItem('token', data.token)
+      setIsAuthenticated(true)
+      setShowAuth(false)
+      setAuthPassword('')
+      setAuthMessage('')
+    } catch (error) {
+      setAuthMessage(error.message || 'Something went wrong. Please try again.')
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('token')
+    setIsAuthenticated(false)
+    setAuthEmail('')
+    setAuthPassword('')
+    setAuthMessage('')
+    setShowAuth(false)
   }
 
   function openAuth(mode) {
@@ -194,17 +237,23 @@ function App() {
                   type="password"
                   placeholder="Confirm your password"
                   value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
+                  onChange={(event) => setConfirmPassword(event.target.value)}
                   required
                   minLength={6}
                 />
               </>
             )}
 
-            <button className="auth-submit-button" type="submit">
-              {authMode === 'login' ? 'Sign In' : 'Create Account'}
+            <button
+              className="auth-submit-button"
+              type="submit"
+              disabled={authLoading}
+            >
+              {authLoading
+                ? 'Please wait...'
+                : authMode === 'login'
+                  ? 'Sign In'
+                  : 'Create Account'}
             </button>
           </form>
 
@@ -259,12 +308,20 @@ function App() {
         </nav>
 
         <div className="sidebar-auth">
-          <button type="button" onClick={() => openAuth('login')}>
-            Login
-          </button>
-          <button type="button" onClick={() => openAuth('register')}>
-            Register
-          </button>
+          {isAuthenticated ? (
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => openAuth('login')}>
+                Login
+              </button>
+              <button type="button" onClick={() => openAuth('register')}>
+                Register
+              </button>
+            </>
+          )}
         </div>
 
         <div className="sidebar-bottom">
@@ -429,9 +486,7 @@ function App() {
 
                     <span
                       className={`status ${
-                        task.status === 'Completed'
-                          ? 'completed'
-                          : 'progress'
+                        task.status === 'Completed' ? 'completed' : 'progress'
                       }`}
                     >
                       {task.status}
